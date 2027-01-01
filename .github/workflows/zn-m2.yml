@@ -2,7 +2,7 @@
 # https://github.com/P3TERX/Actions-OpenWrt
 #
 # File: .github/workflows/zn-m2.yml
-# Description: Build OpenWrt ZN-M2 firmware (basic + gecoosac-v2) using GitHub Actions
+# Description: Build OpenWrt ZN-M2 firmware using GitHub Actions
 #
 # Copyright (c) 2019-2024 P3TERX <https://p3terx.com>
 #
@@ -13,7 +13,6 @@
 name: zn-m2 build
 
 on:
-     
   workflow_dispatch:
 
 defaults:
@@ -28,7 +27,7 @@ env:
   REPO_URL: https://github.com/openwrt-fork/sdf8057-ipq6000.git
   REPO_BRANCH: master
   FEEDS_CONF: feeds.conf.default
-  CONFIG_FILE: ./config/zn-m2.config
+  CONFIG_FILE: ./config/zn-m2-3.config
   DIY_P1_SH: ./scripts/zn-m2/diy-part1.sh
   DIY_P2_SH: ./scripts/zn-m2/diy-part2.sh
   DIY_P3_SH: ./scripts/zn-m2/diy-part3.sh
@@ -103,7 +102,6 @@ jobs:
         [ -e "$CONFIG_FILE" ] && cp "$CONFIG_FILE" openwrt/.config
         cd openwrt
         bash "$GITHUB_WORKSPACE/$DIY_P3_SH"
-        cp .config /tmp/zn-m2-full.config
 
     - name: Download packages
       run: |
@@ -112,32 +110,12 @@ jobs:
         make download -j8
         find dl -size -1024c -exec rm -f {} \;
 
-    # ============================================================
-    # Build 1: BASIC (without gecoosac)
-    # ============================================================
-    - name: Build BASIC firmware
+    - name: Build firmware
       run: |
         cd openwrt
-        sed -i '/gecoosac/d' .config
-        make defconfig
-        echo "$(nproc) thread compile (basic)"
+        echo "$(nproc) thread compile"
         make -j$(nproc) || make -j1 V=s
 
-    - name: Save BASIC firmware
-      run: |
-        cd openwrt/bin/targets/*/*
-        rm -rf packages
-        mkdir -p /tmp/firmware-basic
-        cp -a . /tmp/firmware-basic/
-
-    # ============================================================
-    # Build 2: GECOSAC-V2 (with gecoosac, incremental)
-    # ============================================================
-
-
-    # ============================================================
-    # Organize & Publish
-    # ============================================================
     - name: Organize firmware files
       run: bash .github/scripts/zn-m2/organize-firmware.sh
 
